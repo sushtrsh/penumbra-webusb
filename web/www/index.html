@@ -1,0 +1,233 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b0b0b">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <meta name="description" content="MediaTek device utility over WebUSB. Works offline after first load.">
+  <title>Penumbra WebUSB</title>
+  <link rel="stylesheet" href="./ui.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <h1>Penumbra</h1>
+        <span class="brand-tag">WebUSB</span>
+      </div>
+      <div class="header-actions">
+        <nav class="header-links" aria-label="Project links">
+          <a href="https://github.com/sushtrsh/penumbra-webusb" target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.08c-3.1.67-3.75-1.32-3.75-1.32-.5-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.76 2.01 3.48 1.42.1-.72.39-1.22.7-1.5-2.47-.28-5.07-1.24-5.07-5.5 0-1.22.44-2.21 1.15-2.99-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.12-1.44 3.05-1.14 3.05-1.14.61 1.54.23 2.68.11 2.96.72.78 1.15 1.77 1.15 2.99 0 4.27-2.6 5.21-5.08 5.49.4.35.75 1.02.75 2.06V22c0 .29.2.63.77.52A11.1 11.1 0 0 0 12 .9Z"/></svg>
+          </a>
+          <a href="https://github.com/shomykohai/penumbra?tab=AGPL-3.0-1-ov-file" target="_blank" rel="noreferrer" aria-label="Docs" title="Docs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          </a>
+        </nav>
+      </div>
+      <p id="status-live" class="sr-only" aria-live="polite"></p>
+    </header>
+
+    <div id="connection-status" class="status-strip" data-status="disconnected" role="status" aria-describedby="status-detail">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span class="status-label">Not connected</span>
+      <span id="status-mode" class="status-mode" hidden></span>
+      <span id="status-detail" class="status-detail">Waiting for browser and device.</span>
+    </div>
+
+    <section class="panel log-panel" aria-labelledby="log-title">
+      <div class="log-header">
+        <h2 id="log-title">Log</h2>
+        <div class="log-actions">
+          <button id="toggle-log" type="button" aria-expanded="false" aria-controls="log">Expand</button>
+          <button id="copy-log" type="button">Copy</button>
+        </div>
+      </div>
+      <pre id="log" tabindex="0" aria-label="Activity log"></pre>
+    </section>
+
+    <section class="panel connect-card" aria-labelledby="connect-title">
+      <div class="panel-heading">
+        <h2 id="connect-title">Device connection</h2>
+        <span id="transport-pill" class="transport-pill" data-state="off" title="Transport in use">USB · Idle</span>
+      </div>
+
+      <div class="connect-group">
+        <div class="file-tiles">
+          <div class="file-tile is-primary" data-file-tile="da">
+            <label class="file-tile-top" for="da-file">
+              <span class="file-tile-title">Download Agent</span>
+              <span class="file-badge req">Required</span>
+            </label>
+            <div class="file-selection"><span class="file-tile-name" data-empty="Select DA .bin / .img">Select DA .bin / .img</span><button class="file-clear" type="button" data-clear-file="da" aria-label="Remove Download Agent" hidden>×</button></div>
+            <input id="da-file" type="file" accept=".bin,.img,*/*">
+          </div>
+
+          <div class="file-tile" data-file-tile="preloader">
+            <label class="file-tile-top" for="preloader-file">
+              <span class="file-tile-title">Preloader</span>
+              <span class="file-badge">Optional</span>
+            </label>
+            <div class="file-selection"><span class="file-tile-name" data-empty="Select preloader">Select preloader</span><button class="file-clear" type="button" data-clear-file="preloader" aria-label="Remove preloader" hidden>×</button></div>
+            <input id="preloader-file" type="file" accept=".bin,.img,*/*">
+          </div>
+
+          <div class="file-tile" data-file-tile="auth">
+            <label class="file-tile-top" for="auth-file">
+              <span class="file-tile-title">Auth file</span>
+              <span class="file-badge">Optional</span>
+            </label>
+            <div class="file-selection"><span class="file-tile-name" data-empty="Select .auth / .bin">Select .auth / .bin</span><button class="file-clear" type="button" data-clear-file="auth" aria-label="Remove authentication file" hidden>×</button></div>
+            <input id="auth-file" type="file" accept=".auth,.bin,.sec,.img,*/*">
+          </div>
+        </div>
+      </div>
+
+      <div class="control-grid two-col primary-actions">
+        <button id="connect" class="primary" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="7" r="1"/><circle cx="4" cy="20" r="1"/><path d="M4.7 19.3 19 5"/><path d="m21 3-3 1 2 2Z"/><path d="M9.26 7.68 5 12l2 5"/><path d="m10 14 5 2 3.5-3.5"/><path d="m18 12 1-1 1 1-1 1Z"/></svg>Connect device</button>
+        <button id="load-partitions" class="primary" type="button" disabled>Load partitions</button>
+      </div>
+
+      <p id="connect-hint" class="connect-hint">Select a DA file first.</p>
+
+      <div id="device-controls" class="connect-utilities" hidden>
+        <div class="control-grid two-col" hidden>
+          <button id="get-active-slot" type="button" disabled>Get active slot</button>
+          <button id="storage-info" type="button" disabled>Storage info</button>
+        </div>
+
+        <div class="control-row">
+          <div class="inline-select">
+            <label for="device-action">Device action</label>
+            <select id="device-action" disabled>
+              <option value="reboot:normal">Reboot · Normal</option>
+              <option value="reboot:fastboot">Reboot · Fastboot</option>
+              <option value="reboot:test">Reboot · Test mode</option>
+              <option value="reboot:meta">Reboot · Meta mode</option>
+            </select>
+          </div>
+          <button id="execute-device-action" class="danger" type="button" disabled>Run</button>
+        </div>
+
+        <div class="control-row">
+          <div class="inline-select">
+            <label for="boot-slot">Boot slot</label>
+            <select id="boot-slot" disabled>
+              <option value="a">Slot A</option>
+              <option value="b">Slot B</option>
+            </select>
+          </div>
+          <button id="set-active-slot" class="danger" type="button" disabled>Set slot</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="progress-wrap" class="progress-wrap" hidden aria-live="polite">
+      <div class="progress-main">
+        <progress id="progress-bar" max="100" value="0">0%</progress>
+        <span id="progress-text">0%</span>
+        <a id="download-link" class="download-link" hidden download>Save readback</a>
+        <button id="cancel-transfer" type="button" hidden>Cancel</button>
+      </div>
+    </div>
+
+    <section id="partitions-section" class="panel partitions-panel" hidden aria-labelledby="partitions-title">
+      <div class="panel-heading">
+        <div class="heading-group">
+          <h2 id="partitions-title">Partitions</h2>
+          <span id="partition-count" class="count-badge">0</span>
+        </div>
+        <div class="heading-group">
+          <input id="partition-filter" class="partition-filter" type="search" placeholder="Filter partitions…" aria-label="Filter partitions">
+          <button id="export-pgpt" type="button" disabled>Export JSON</button>
+        </div>
+      </div>
+      <div id="partitions-summary" class="partitions-summary" aria-live="polite"></div>
+      <div class="tables">
+        <table>
+          <thead><tr><th>Name</th><th>Size</th><th>Action</th></tr></thead>
+          <tbody id="partitions-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <details id="rsc-panel" class="panel scatter-card" hidden>
+      <summary class="scatter-summary">
+        <span class="scatter-heading"><h2>RSC flash (XFlash)</h2><span class="card-state">V5 ONLY</span></span>
+        <span class="dropdown-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="form-grid scatter-form">
+        <div class="field"><label for="rsc-partition">Partition</label><select id="rsc-partition" disabled></select></div>
+        <div class="field"><label for="rsc-file">Image file</label><input id="rsc-file" type="file" accept=".img,.bin,*/*" disabled></div>
+      </div>
+      <p class="hint">Available only when the loaded DA is detected as XFlash V5.</p>
+      <div class="actions"><button id="flash-rsc" class="danger" type="button" disabled>Flash RSC</button></div>
+    </details>
+
+    <details id="scatter-card" class="panel scatter-card is-locked">
+      <summary class="scatter-summary">
+        <span class="scatter-heading">
+          <h2 id="scatter-title">Flash scatter</h2>
+          <span class="card-state warn">UNTESTED</span>
+        </span>
+        <span class="dropdown-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div id="scatter-section" aria-labelledby="scatter-title">
+        <div class="form-grid scatter-form">
+          <div class="field">
+            <label for="scatter-xml">Scatter XML</label>
+            <input id="scatter-xml" type="file" accept=".xml,.txt,text/xml,application/xml,*/*">
+          </div>
+          <div class="field">
+            <label id="scatter-images-label" for="scatter-images">Image files</label>
+            <input id="scatter-images" type="file" multiple accept=".img,.bin,*/*">
+          </div>
+          <div class="field">
+            <label id="scatter-dir-label" for="scatter-dir">or image folder</label>
+            <input id="scatter-dir" type="file" webkitdirectory>
+          </div>
+        </div>
+        <p id="scatter-files-status" class="hint" role="status" aria-live="polite">No scatter images selected.</p>
+        <div class="actions">
+          <button id="flash-scatter" class="danger" type="button" disabled>Flash scatter</button>
+        </div>
+        <div id="scatter-preview" class="preview-space" hidden>
+          <div class="tables">
+            <table>
+              <thead><tr><th>Flash</th><th>Partition</th><th>Scatter File</th><th>Scatter Size</th><th>Local Image</th><th>Status</th></tr></thead>
+              <tbody id="scatter-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <footer class="footer">
+      <p class="footer-credit">
+        Penumbra WebUSB
+        <span aria-hidden="true">·</span> Core by
+        <a href="https://github.com/shomykohai/penumbra" target="_blank" rel="noreferrer">Shomy</a>
+        <span aria-hidden="true">·</span> Web by
+        <a href="https://github.com/sushtrsh" target="_blank" rel="noreferrer">@sushtrsh</a>
+      </p>
+    </footer>
+  </main>
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="confirm-head">
+      <span class="confirm-warn" aria-hidden="true">!</span>
+      <h2 id="confirm-title">Confirm</h2>
+    </div>
+    <div id="confirm-body" class="confirm-body"></div>
+    <div class="confirm-actions">
+      <button id="confirm-cancel" type="button">Cancel</button>
+      <button id="confirm-ok" class="danger" type="button">Confirm</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="./src/ui.ts"></script>
+  <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));</script>
+</body>
+</html>
